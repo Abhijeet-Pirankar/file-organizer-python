@@ -38,7 +38,7 @@ const DEFAULT_SELECTED_CATEGORIES: Record<CategoryKey, boolean> = ORGANIZE_CATEG
 const DEFAULT_SETTINGS: AppSettings = {
   duplicateAction: 'keep_both',
   recursive: true,
-  theme: 'light',
+  theme: 'dark',
 };
 
 function loadHistory(): HistoryEntry[] {
@@ -393,7 +393,7 @@ function App() {
   const isBusy = isBrowsing || isAnalyzing || isOrganizing;
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-white text-[#111827] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[#09090B] text-[#FAFAFA] overflow-hidden">
       {/* 1) Top Header Bar */}
       <Header />
 
@@ -403,7 +403,7 @@ function App() {
         <Sidebar activeTab={activeTab} onSelectTab={setActiveTab} />
 
         {/* 3) Center Workspace */}
-        <main className="flex-1 min-w-0 min-h-0 bg-white p-6 flex flex-col overflow-hidden">
+        <main className="flex-1 min-w-0 min-h-0 bg-[#09090B] p-6 flex flex-col overflow-hidden">
           {activeTab === 'home' && !showWorkspace && (
             <DropZone
               onBrowse={handleBrowse}
@@ -416,10 +416,10 @@ function App() {
             <div className="h-full flex flex-col gap-4 min-h-0 animate-fade-in">
               {/* Selected folder path chip + actions */}
               <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 min-w-0 flex-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-xl px-3 py-2">
-                  <Folder className="w-4 h-4 text-[#2563EB] shrink-0" />
+                <div className="flex items-center gap-2 min-w-0 flex-1 bg-[#111114] border border-[#27272A] rounded-xl px-3 py-2">
+                  <Folder className="w-4 h-4 text-[#3B82F6] shrink-0" />
                   <span
-                    className="text-[13px] font-medium text-[#111827] truncate"
+                    className="text-[13px] font-medium text-[#FAFAFA] truncate"
                     title={folderPath || 'Dropped files (no OS path detected)'}
                   >
                     {folderPath || 'Dropped files — click Change to pick folder path'}
@@ -428,7 +428,7 @@ function App() {
                     type="button"
                     onClick={handleClearWorkspace}
                     title="Clear selection"
-                    className="ml-auto p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-[#E5E7EB]/60 transition-colors shrink-0"
+                    className="ml-auto p-1 rounded-md text-[#71717A] hover:text-[#FAFAFA] hover:bg-[#27272A] transition-colors shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -439,7 +439,7 @@ function App() {
                     type="button"
                     onClick={handleBrowse}
                     disabled={isBusy}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F1F5F9] text-[#475569] text-[13px] font-medium transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#18181B] border border-[#27272A] hover:bg-[#27272A] text-[#A1A1AA] hover:text-[#FAFAFA] text-[13px] font-medium transition-colors disabled:opacity-50"
                   >
                     <FolderOpen className="w-4 h-4" />
                     Change
@@ -449,7 +449,7 @@ function App() {
                     type="button"
                     onClick={() => handleAnalyze()}
                     disabled={!folderPath || isBusy}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#3B82F6] text-white text-[13px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isAnalyzing ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -462,7 +462,7 @@ function App() {
               </div>
 
               {droppedOnlyMode && (
-                <div className="shrink-0 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[12px] text-amber-800">
+                <div className="shrink-0 rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-[12px] text-[#F59E0B]">
                   Browsers don&apos;t expose the full folder path for drag-and-drop. Click{' '}
                   <strong>Change</strong> to select the folder with the native picker before organizing.
                 </div>

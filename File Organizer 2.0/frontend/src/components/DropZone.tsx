@@ -121,7 +121,7 @@ function FolderPlusIllustration() {
         fillOpacity="0.45"
       />
       {/* Plus badge */}
-      <circle cx="88" cy="68" r="16" fill="#FFFFFF" />
+      <circle cx="88" cy="68" r="16" fill="#09090B" />
       <circle cx="88" cy="68" r="13" fill="#2563EB" />
       <path d="M88 62V74M82 68H94" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" />
     </svg>
@@ -205,20 +205,20 @@ export function DropZone({ onBrowse, onDroppedFiles, isBusy }: DropZoneProps) {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`h-full min-h-[340px] w-full rounded-2xl border-2 border-dashed flex flex-col items-center justify-center text-center px-6 py-10 transition-all cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40 ${
+      className={`h-full min-h-[340px] w-full rounded-2xl border-2 border-dashed flex flex-col items-center justify-center text-center px-6 py-10 transition-all cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/40 ${
         isDragging
-          ? 'border-[#2563EB] bg-[#EFF6FF]'
-          : 'border-[#CBD5E1] bg-white hover:border-[#94A3B8] hover:bg-[#F8FAFC]/50'
+          ? 'border-[#3B82F6] bg-[#2563EB]/10'
+          : 'border-[#3F3F46] bg-[#0F0F12] hover:border-[#52525B] hover:bg-[#111114]'
       }`}
     >
       <div className={`mb-5 transition-transform duration-150 ${isDragging ? 'scale-105' : ''}`}>
         <FolderPlusIllustration />
       </div>
 
-      <h2 className="text-[22px] font-bold text-[#111827] tracking-tight">
+      <h2 className="text-[22px] font-bold text-[#FAFAFA] tracking-tight">
         Drop Files or Folder Here
       </h2>
-      <p className="mt-1.5 text-[15px] text-[#6B7280]">
+      <p className="mt-1.5 text-[15px] text-[#71717A]">
         or click to browse
       </p>
 
@@ -229,7 +229,7 @@ export function DropZone({ onBrowse, onDroppedFiles, isBusy }: DropZoneProps) {
           event.stopPropagation();
           onBrowse();
         }}
-        className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-[14px] font-semibold shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#3B82F6] active:bg-[#1D4ED8] text-white text-[14px] font-semibold shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
       >
         <FolderOpen className="w-4 h-4" strokeWidth={2.2} />
         {isBusy ? 'Opening Picker...' : 'Browse Files'}

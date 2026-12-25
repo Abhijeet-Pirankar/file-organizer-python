@@ -12,11 +12,11 @@
   }
 
   body {
-    @apply bg-white text-[#111827] antialiased font-sans overflow-hidden;
+    @apply bg-[#09090B] text-[#FAFAFA] antialiased font-sans overflow-hidden;
   }
 }
 
-/* Subtle light scrollbars */
+/* Subtle dark scrollbars */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -27,12 +27,12 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #3F3F46;
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #52525B;
 }
 
 /* Clean accessible checkbox styling */
@@ -42,8 +42,8 @@
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  border: 1.5px solid #CBD5E1;
-  background-color: #FFFFFF;
+  border: 1.5px solid #3F3F46;
+  background-color: #18181B;
   cursor: pointer;
   display: inline-grid;
   place-content: center;
@@ -52,12 +52,12 @@
 }
 
 .org-checkbox:hover {
-  border-color: #94A3B8;
+  border-color: #71717A;
 }
 
 .org-checkbox:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px #DBEAFE;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
 }
 
 .org-checkbox:checked {

@@ -11,28 +11,28 @@ export function Statistics({ stats }: StatisticsProps) {
       label: 'Total Files',
       value: String(stats.totalFiles),
       Icon: FileText,
-      iconBg: 'bg-blue-50',
-      iconColor: 'text-[#2563EB]',
+      iconBg: 'bg-blue-500/15',
+      iconColor: 'text-[#3B82F6]',
     },
     {
       label: 'Duplicates',
       value: String(stats.duplicates),
       Icon: Copy,
-      iconBg: 'bg-amber-50',
+      iconBg: 'bg-amber-500/15',
       iconColor: 'text-[#F59E0B]',
     },
     {
       label: 'Errors',
       value: String(stats.errors),
       Icon: AlertCircle,
-      iconBg: 'bg-red-50',
+      iconBg: 'bg-red-500/15',
       iconColor: 'text-[#EF4444]',
     },
     {
       label: 'Total Size',
       value: formatBytes(stats.totalSize),
       Icon: HardDrive,
-      iconBg: 'bg-emerald-50',
+      iconBg: 'bg-emerald-500/15',
       iconColor: 'text-[#22C55E]',
     },
   ];
@@ -42,14 +42,14 @@ export function Statistics({ stats }: StatisticsProps) {
       {cards.map(({ label, value, Icon, iconBg, iconColor }) => (
         <div
           key={label}
-          className="bg-white border border-[#E5E7EB] rounded-xl p-3.5 flex items-center gap-3"
+          className="bg-[#111114] border border-[#27272A] rounded-xl p-3.5 flex items-center gap-3"
         >
           <div className={`w-9 h-9 rounded-lg ${iconBg} ${iconColor} flex items-center justify-center shrink-0`}>
             <Icon className="w-4 h-4" strokeWidth={2.2} />
           </div>
           <div className="min-w-0">
-            <p className="text-[12px] font-medium text-[#6B7280] truncate">{label}</p>
-            <p className="text-[18px] font-bold text-[#111827] leading-tight truncate">{value}</p>
+            <p className="text-[12px] font-medium text-[#71717A] truncate">{label}</p>
+            <p className="text-[18px] font-bold text-[#FAFAFA] leading-tight truncate">{value}</p>
           </div>
         </div>
       ))}

@@ -11,20 +11,21 @@ export default {
       },
       colors: {
         brand: {
-          50: '#EFF6FF',
-          100: '#DBEAFE',
+          50: '#172554',
+          100: '#1E3A8A',
           500: '#3B82F6',
           600: '#2563EB',
-          700: '#1D4ED8',
+          700: '#3B82F6',
         },
         surface: {
-          DEFAULT: '#FFFFFF',
-          sidebar: '#F8FAFC',
-          hover: '#F1F5F9',
+          DEFAULT: '#09090B',
+          sidebar: '#0F0F12',
+          card: '#111114',
+          hover: '#18181B',
         },
         line: {
-          DEFAULT: '#E5E7EB',
-          dashed: '#CBD5E1',
+          DEFAULT: '#27272A',
+          dashed: '#3F3F46',
         },
       },
       keyframes: {
