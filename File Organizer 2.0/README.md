@@ -1,17 +1,11 @@
-# 📂 Advanced File Organizer v2.1
+# 📂 Advanced File Organizer 2.0
 
-> **A professional, modern desktop application for smart and safe file organization — built with Python.**
+> **A modern file organization app with a FastAPI Python backend and a React + Vite frontend.**
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61DAFB?logo=react&logoColor=black)
 ![License](https://img.shields.io/badge/License-MIT-green)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
-![GUI](https://img.shields.io/badge/GUI-CustomTkinter-blueviolet)
-
----
-
-## 📸 Screenshots
-
-> _Screenshots will be added here after the first release._
 
 ---
 
@@ -19,19 +13,18 @@
 
 | Feature | Description |
 |---|---|
-| 🖥 **Modern GUI** | Clean dark-themed desktop app built with CustomTkinter |
-| 🔍 **Analyze Mode** | Scan a folder and see stats without moving anything |
-| 👁 **Preview Mode** | See exactly which file goes where before committing. Includes Search & Filters |
-| ⚡ **Smart Organize** | Move files to category folders with one click |
-| ↩ **Undo** | Restore all files to their original locations after organizing |
-| 🕰 **Recent Activity** | View the history of your organized files across multiple sessions |
-| 🔁 **Duplicate Detection** | Detects both filename conflicts AND identical file content (SHA-256) |
-| 📂 **Recursive Scanning** | Optionally include subfolders |
-| ⚙ **Custom Categories & Rules** | Add custom extensions and rule-based keyword routing |
-| 👁‍🗨 **Watch Folder** | Auto-organize newly added files in real time |
-| 📊 **Statistics Dashboard** | Stat cards + bar chart breakdown by category + Size statistics |
-| 📝 **Structured Logging** | Human-readable `log.txt` + machine-readable `organizer_log.jsonl` |
-| 📄 **Report** | Auto-generated `report.txt` after each organize run |
+| 🖥 **Modern Web UI** | Dark glassmorphism interface built with React, Vite, TypeScript, and Tailwind CSS |
+| 📁 **Native Folder Picker** | Browse button triggers a native Windows folder dialog via `folder_picker.py` |
+| 🔍 **Analyze & Preview Mode** | Scan a folder without moving files — view file list, categories, sizes, and conflict counts |
+| ⚡ **Smart Organize** | Move files into category folders in one click via FastAPI backend |
+| ↩ **Undo** | Restore all files from the most recent organization session (persisted in `~/.file_organizer/undo_history.json`) |
+| 🔁 **Duplicate Detection** | Detects filename conflicts and identical file content using SHA-256 hashing |
+| 📂 **Recursive Scanning** | Toggle optional subfolder scanning from the UI |
+| 👁‍🗨 **Watch Folder** | Auto-organize newly added files in real time using `watchdog` |
+| 📊 **Statistics & Category Breakdown** | Live summary cards, total size, and percentage breakdown by category |
+| ⚙ **Custom Categories & Rules (Backend)** | Configurable custom extensions and rule-based keyword routing via `config_manager.py` and `categories.py` |
+| 📝 **Structured Logging** | Human-readable `log.txt` and machine-readable `organizer_log.jsonl` |
+| 📄 **Report Generation** | Auto-generated `report.txt` summary after each organize run |
 
 ---
 
@@ -42,76 +35,124 @@
 | 🖼 Images | `.jpg` `.jpeg` `.png` `.gif` `.webp` `.bmp` `.tiff` `.svg` `.ico` `.heic` `.raw` |
 | 📄 PDFs | `.pdf` |
 | 🎬 Videos | `.mp4` `.mkv` `.avi` `.mov` `.wmv` `.flv` `.webm` `.m4v` `.3gp` |
-| 📝 Docs | `.docx` `.doc` `.txt` `.pptx` `.xlsx` `.odt` `.rtf` `.csv` `.md` |
+| 📝 Docs | `.docx` `.doc` `.txt` `.pptx` `.ppt` `.xlsx` `.xls` `.odt` `.ods` `.odp` `.rtf` `.csv` `.md` |
 | 🎵 Music | `.mp3` `.wav` `.flac` `.aac` `.ogg` `.m4a` `.wma` |
 | 🗜 Archives | `.zip` `.rar` `.7z` `.tar` `.gz` `.bz2` `.xz` `.iso` |
 | ⚙ Programs | `.exe` `.msi` `.dmg` `.apk` `.deb` `.rpm` |
-| 💻 Code | `.py` `.js` `.ts` `.html` `.css` `.java` `.cpp` `.go` `.rs` `.sql` … |
+| 💻 Code | `.py` `.html` `.css` `.js` `.ts` `.java` `.cpp` `.c` `.h` `.cs` `.go` `.rs` `.rb` `.php` `.swift` `.kt` `.json` `.xml` `.yaml` `.yml` `.toml` `.sh` `.bat` `.ps1` `.sql` |
 | 📦 Others | Everything else |
 
 ---
 
-## 🚀 Installation
+## 🚀 Prerequisites & Installation
 
-### Prerequisites
+### Requirements
 
-- Python 3.10 or newer
-- pip
+- **Python 3.11+** (3.11.x recommended; `.venv` is verified on Python 3.11.9)
+- **Node.js 18+ & npm**
 
-### Steps
+### Setup
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Abhijeet-Pirankar/file-organizer-python.git
+# 1. Navigate to the v2.0 directory
 cd "file-organizer-python/File Organizer 2.0"
 
-# 2. Install dependencies
+# 2. Create and activate a Python virtual environment
+python -m venv .venv
+.venv\Scripts\activate       # Windows
+# source .venv/bin/activate  # macOS / Linux
+
+# 3. Install Python dependencies
 pip install -r requirements.txt
+
+# 4. Install frontend dependencies
+cd frontend
+npm install
+cd ..
 ```
 
 ---
 
 ## ▶ How to Run
 
+### Option 1 — Combined Startup (Recommended)
+
+Starts both the FastAPI backend (`http://127.0.0.1:8000`) and the Vite dev server (`http://localhost:5173`):
+
+```bash
+python start.py
+```
+
+Then open **`http://localhost:5173`** in your browser.
+
+### Option 2 — Run Backend & Frontend Separately
+
+Terminal 1 (backend):
+
 ```bash
 python main.py
 ```
 
-The GUI will open automatically.
+Terminal 2 (frontend):
+
+```bash
+cd frontend
+npm run dev
+```
+
+Then open **`http://localhost:5173`** in your browser.
 
 ---
 
 ## 🖱 How to Use
 
-1. **Browse** — Click Browse and select the folder you want to organize.
-2. **Analyze** — Click Analyze for a quick stats overview (no files moved).
-3. **Preview** — Click Preview to see a file-by-file list of what will happen.
-4. **Organize** — Click Organize, confirm the prompt, and let it run.
-5. **Undo** — Click Undo to restore all files to their original locations.
-6. **Activity** — View a log of your recent organization sessions.
-7. **Watch** — Click Watch to auto-organize files as they are added to the folder.
-8. **Settings** — Customize theme, rules, watch mode behavior, duplicate handling, and add custom extensions.
+1. **Browse** — Select the folder you want to organize (toggle recursive scanning if desired).
+2. **Analyze / Preview** — Inspect detected files, target categories, sizes, and duplicates without moving anything.
+3. **Organize** — Move files into their respective category folders.
+4. **Undo** — Restore files from the most recent organize run back to their original paths.
+5. **Watch** — Toggle real-time folder monitoring to automatically organize new files as they arrive.
 
-> ⚠ Files are **never deleted automatically**. Every move can be undone.
+---
+
+## 🔌 Backend API Endpoints
+
+The FastAPI server (`server.py`) runs on `http://127.0.0.1:8000`:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/browse` | Open native Windows folder picker and return selected path |
+| `POST` | `/api/analyze` | Scan folder (`folder`, `recursive`) and return preview files, stats, and category breakdown |
+| `POST` | `/api/organize` | Organize files (`folder`, `recursive`) and record session for undo |
+| `POST` | `/api/undo` | Undo the most recent organization session |
+| `POST` | `/api/watch` | Start or stop watching a folder (`folder`) via `watchdog` |
 
 ---
 
 ## 📁 Project Structure
 
-```
+```text
 File Organizer 2.0/
-│
-├── main.py               # Entry point — launches the GUI
-├── gui.py                # CustomTkinter main window & all dialogs
-├── organizer.py          # Core file-moving logic (scan + organize)
-├── categories.py         # Category → extension mapping (configurable)
-├── duplicate_detector.py # SHA-256 hash + name-conflict detection
-├── undo_manager.py       # Session-based undo with JSON persistence
-├── file_monitor.py       # watchdog-based folder watcher
-├── logger.py             # Structured logging (log.txt + JSONL)
-├── config_manager.py     # Settings persistence (~/.file_organizer/)
-├── requirements.txt      # Python dependencies
-├── README.md             # This file
+├── main.py                # Backend entry point (runs FastAPI via uvicorn)
+├── start.py               # Combined launcher for FastAPI + Vite dev server
+├── server.py              # FastAPI REST API server
+├── folder_picker.py       # Native Windows folder dialog helper
+├── organizer.py           # Core scanning & file-moving engine
+├── categories.py          # Category → extension mapping & rule evaluation
+├── duplicate_detector.py  # SHA-256 content hash & name-conflict detection
+├── undo_manager.py        # Session-based undo with JSON persistence
+├── file_monitor.py        # watchdog-based real-time folder watcher
+├── logger.py              # Structured logging (log.txt + organizer_log.jsonl)
+├── config_manager.py      # Settings persistence (~/.file_organizer/)
+├── requirements.txt       # Python dependencies
+├── frontend/              # React + Vite + TypeScript + Tailwind CSS UI
+│   ├── src/
+│   │   ├── App.tsx
+│   │   ├── components/
+│   │   ├── services/organizerApi.ts
+│   │   └── types/
+│   ├── package.json
+│   └── vite.config.ts
+├── README.md              # This file
 └── .gitignore
 ```
 
@@ -121,52 +162,26 @@ File Organizer 2.0/
 
 | Technology | Purpose |
 |---|---|
-| Python 3.10+ | Core language |
-| CustomTkinter | Modern GUI framework |
-| watchdog | File-system monitoring |
-| hashlib (stdlib) | SHA-256 duplicate detection |
-| pathlib (stdlib) | Cross-platform path handling |
-| shutil (stdlib) | File move operations |
-| threading (stdlib) | Non-blocking UI during organize |
-| json (stdlib) | Config & undo persistence |
-| PyInstaller | Windows EXE packaging |
+| Python 3.11+ | Backend language |
+| FastAPI + Uvicorn + Pydantic | REST API server and request validation |
+| React 18 + Vite + TypeScript | Web frontend |
+| Tailwind CSS + lucide-react | Styling and icons |
+| watchdog | Real-time file-system monitoring |
+| hashlib / pathlib / shutil (stdlib) | SHA-256 duplicate detection and safe file operations |
+| json (stdlib) | Undo history & config persistence |
+| PyInstaller | Optional executable packaging |
 
----
-
-## 📦 Building a Windows EXE
-
-```bash
-# Install PyInstaller (included in requirements.txt)
-pip install pyinstaller
-
-# Build single-file EXE (no console window)
-pyinstaller --onefile --windowed --name="FileOrganizer" main.py
-
-# The EXE will be in the dist/ folder:
-#   dist/FileOrganizer.exe
-```
-
-> **Tip:** If you have an icon, add `--icon=icon.ico` to the command.
+> Note: `requirements.txt` also retains `PySide6`, `pywebview`, and `Pillow` for compatibility with earlier desktop experiments/utilities.
 
 ---
 
 ## 🔒 Safety Guarantees
 
-- ✅ Files are **never deleted**
-- ✅ Files are **never silently overwritten** — duplicates always ask you first
-- ✅ Every organization run is **fully undoable**
-- ✅ Preview before any large operation
-- ✅ Organizer skips its own category folders to avoid re-organizing
-
----
-
-## 🔮 Future Improvements
-
-- [ ] Drag-and-drop folder selection
-- [ ] Cloud sync integration (Google Drive / OneDrive)
-- [ ] Scheduled auto-organization
-- [ ] Multi-folder organization in one run
-- [ ] Export statistics as CSV
+- ✅ Files are **never deleted** automatically.
+- ✅ Files are **never silently overwritten** — by default, name conflicts use `keep_both` auto-renaming (`filename_1.ext`).
+- ✅ Every organization run is **undoable** — move records persist in `~/.file_organizer/undo_history.json` (up to 10 recent sessions).
+- ✅ **Analyze / Preview** lets you inspect every planned move before organizing.
+- ✅ Organizer skips its own category folders and generated files (`log.txt`, `organizer_log.jsonl`, `report.txt`) to prevent recursive re-organization.
 
 ---
 
@@ -174,8 +189,6 @@ pyinstaller --onefile --windowed --name="FileOrganizer" main.py
 
 **Abhijeet Pirankar**
 
----
-
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).
+Licensed under the [MIT License](LICENSE).

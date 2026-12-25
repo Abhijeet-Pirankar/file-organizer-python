@@ -1,64 +1,86 @@
-📂 Advanced Python File Organizer
+# Advanced Python File Organizer
 
-An automated file management tool built with Python that organizes files into categorized folders based on their extensions.
+Automated file management tools built with Python that sort files into categorized folders based on their extensions.
 
-🚀 Features
+This repository contains two versions:
 
-- Automatic file categorization
-- Duplicate file handling
-- Activity logging
-- Report generation
-- File statistics
-- EXE version available
-- Supports multiple file types
+- **`File Organizer 2.0/` (Recommended — Modern App)** — Full-featured application with a **FastAPI** Python backend and a **React + Vite + TypeScript + Tailwind CSS** frontend.
+- **`file_organizer.py` (Legacy — Simple CLI)** — Standalone command-line script using only the Python standard library.
 
-📁 Supported Categories
+---
 
-- Images (.jpg, .jpeg, .png, .gif, .webp)
-- PDFs (.pdf)
-- Videos (.mp4, .mkv, .avi, .mov)
-- Documents (.docx, .txt, .pptx, .xlsx)
-- Music (.mp3, .wav)
-- Archives (.zip, .rar, .7z)
-- Programs (.exe, .msi)
-- Code Files (.py, .html, .css, .js, .java, .cpp)
+## Repository Structure
 
-🛠 Technologies Used
+```text
+file-organizer-python/
+├── file_organizer.py        # Legacy simple CLI organizer (stdlib only)
+├── File Organizer 2.0/      # Modern FastAPI + React/Vite application
+│   ├── main.py              # FastAPI backend entry point
+│   ├── start.py             # Combined backend + frontend startup script
+│   ├── server.py            # FastAPI REST API server
+│   ├── organizer.py         # Core scanning and organizing engine
+│   ├── frontend/            # React + Vite + TypeScript UI
+│   ├── requirements.txt     # Python dependencies
+│   └── README.md            # Detailed v2.0 documentation
+├── .github/workflows/       # CI workflow
+├── LICENSE                  # MIT License
+└── README.md                # This file
+```
 
-- Python
-- os
-- shutil
-- PyInstaller
-- Git & GitHub
+---
 
-▶️ How to Run
+## Quick Start
 
-Python Version
+### Modern App — File Organizer 2.0 (FastAPI + React)
 
+See [File Organizer 2.0/README.md](File%20Organizer%202.0/README.md) for full documentation.
+
+```bash
+cd "File Organizer 2.0"
+
+# Install Python dependencies (Python 3.11+ recommended)
+python -m venv .venv
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate # macOS / Linux
+pip install -r requirements.txt
+
+# Install frontend dependencies
+cd frontend
+npm install
+cd ..
+
+# Run both backend and frontend together
+python start.py
+```
+
+Then open `http://localhost:5173`.
+
+### Legacy CLI — `file_organizer.py`
+
+```bash
 python file_organizer.py
+```
 
-EXE Version
+Enter a folder path when prompted. It creates category folders, moves files (auto-renaming on name conflicts), prints summary statistics, and writes `log.txt` (in the working directory) and `report.txt` (in the organized folder).
 
-Download the latest EXE from the Releases section and run:
+Supported categories in the legacy CLI:
 
-file_organizer.exe
+- **Images** (`.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`)
+- **PDFs** (`.pdf`)
+- **Videos** (`.mp4`, `.mkv`, `.avi`, `.mov`)
+- **Docs** (`.docx`, `.txt`, `.pptx`, `.xlsx`)
+- **Music** (`.mp3`, `.wav`)
+- **Archives** (`.zip`, `.rar`, `.7z`)
+- **Programs** (`.exe`, `.msi`)
+- **Code** (`.py`, `.html`, `.css`, `.js`, `.java`, `.cpp`)
+- **Others** (everything else)
 
-📊 Output
+---
 
-The program generates:
+## Author
 
-- Organized folders
-- log.txt (activity log)
-- report.txt (summary report)
+**Abhijeet Sanjay Pirankar**
 
-📌 Future Improvements
+## License
 
-- GUI using Tkinter
-- Drag and Drop Support
-- Dark Mode Interface
-- Real-Time Folder Monitoring
-
-👨‍💻 Author
-
-Abhijeet Sanjay Pirankar
-
+Licensed under the [MIT License](LICENSE).
