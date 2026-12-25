@@ -1,205 +1,538 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Folder, FolderOpen, Loader2, RefreshCw, X } from 'lucide-react';
 import { Header } from './components/Header';
-import { FolderSelector } from './components/FolderSelector';
-import { CommandBar } from './components/CommandBar';
+import { Sidebar } from './components/Sidebar';
+import { DropZone } from './components/DropZone';
+import { RightPanel } from './components/RightPanel';
 import { StatusBar } from './components/StatusBar';
-import { FilePreview } from './components/FilePreview';
 import { Statistics } from './components/Statistics';
+import { CategoryBreakdown } from './components/CategoryBreakdown';
+import { FilePreview } from './components/FilePreview';
+import { HistoryView } from './components/HistoryView';
+import { SettingsView } from './components/SettingsView';
 import { organizerApi } from './services/organizerApi';
-import { FileInfo, Statistics as StatsType, CategoryProgress } from './types';
+import {
+  AppSettings,
+  CategoryKey,
+  CategoryProgress,
+  FileInfo,
+  HistoryEntry,
+  NavTab,
+  ORGANIZE_CATEGORIES,
+  Statistics as StatsType,
+  StatusTone,
+  mapBackendCategoryToFilterKey,
+} from './types';
+
+const HISTORY_STORAGE_KEY = 'file-organizer-history-v2';
+const SETTINGS_STORAGE_KEY = 'file-organizer-settings-v2';
+
+const DEFAULT_SELECTED_CATEGORIES: Record<CategoryKey, boolean> = ORGANIZE_CATEGORIES.reduce(
+  (acc, key) => {
+    acc[key] = true;
+    return acc;
+  },
+  {} as Record<CategoryKey, boolean>
+);
+
+const DEFAULT_SETTINGS: AppSettings = {
+  duplicateAction: 'keep_both',
+  recursive: true,
+  theme: 'light',
+};
+
+function loadHistory(): HistoryEntry[] {
+  try {
+    const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as HistoryEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadSettings(): AppSettings {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    return {
+      duplicateAction: parsed.duplicateAction ?? DEFAULT_SETTINGS.duplicateAction,
+      recursive: typeof parsed.recursive === 'boolean' ? parsed.recursive : DEFAULT_SETTINGS.recursive,
+      theme: parsed.theme === 'dark' ? 'dark' : 'light',
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
 
 function App() {
+  const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [folderPath, setFolderPath] = useState('');
-  const [recursive, setRecursive] = useState(true);
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [stats, setStats] = useState<StatsType | null>(null);
   const [categories, setCategories] = useState<CategoryProgress[]>([]);
-  
-  const [status, setStatus] = useState('Ready');
-  const [progress, setProgress] = useState(0);
+  const [droppedOnlyMode, setDroppedOnlyMode] = useState(false);
+
+  const [selectedCategories, setSelectedCategories] = useState<Record<CategoryKey, boolean>>(
+    DEFAULT_SELECTED_CATEGORIES
+  );
+  const [removeDuplicates, setRemoveDuplicates] = useState(true);
+  const [keepOriginalStructure, setKeepOriginalStructure] = useState(false);
+
+  const [settings, setSettings] = useState<AppSettings>(loadSettings);
+  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
+
+  const [status, setStatus] = useState('Ready to organize');
+  const [statusTone, setStatusTone] = useState<StatusTone>('success');
+  const [isBrowsing, setIsBrowsing] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isOrganizing, setIsOrganizing] = useState(false);
+  const [isWatching, setIsWatching] = useState(false);
+
+  // Sync history & settings to localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history.slice(0, 50)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [history]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [settings]);
+
+  const appendHistory = useCallback((entry: Omit<HistoryEntry, 'id' | 'timestamp'>) => {
+    const newEntry: HistoryEntry = {
+      ...entry,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      timestamp: new Date().toISOString(),
+    };
+    setHistory((prev) => [newEntry, ...prev].slice(0, 50));
+  }, []);
+
+  // Effective recursive flag respects "Keep Original Structure"
+  const effectiveRecursive = keepOriginalStructure ? false : settings.recursive;
+
+  const filteredFiles = useMemo(
+    () =>
+      files.filter((file) => {
+        const key = mapBackendCategoryToFilterKey(file.category);
+        return selectedCategories[key];
+      }),
+    [files, selectedCategories]
+  );
+
+  const filteredStats = useMemo<StatsType | null>(() => {
+    if (!stats && files.length === 0) return null;
+    const totalSize = filteredFiles.reduce((sum, f) => sum + f.size, 0);
+    const errors = filteredFiles.filter((f) => f.status === 'Error').length;
+    const organized = filteredFiles.filter((f) => f.status === 'Organized').length;
+    const others = filteredFiles.filter(
+      (f) => mapBackendCategoryToFilterKey(f.category) === 'Others'
+    ).length;
+
+    return {
+      totalFiles: filteredFiles.length,
+      organized,
+      duplicates: stats?.duplicates ?? 0,
+      errors,
+      others,
+      totalSize,
+    };
+  }, [filteredFiles, files.length, stats]);
+
+  const filteredCategories = useMemo<CategoryProgress[]>(() => {
+    if (categories.length === 0 && filteredFiles.length === 0) return [];
+    const counts = new Map<string, number>();
+    for (const file of filteredFiles) {
+      counts.set(file.category, (counts.get(file.category) ?? 0) + 1);
+    }
+    const total = filteredFiles.length;
+    return Array.from(counts.entries())
+      .map(([name, count]) => ({
+        name,
+        count,
+        percentage: total > 0 ? Math.round((count / total) * 10000) / 100 : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [categories.length, filteredFiles]);
+
+  const handleAnalyze = useCallback(
+    async (targetFolder?: string) => {
+      const folder = targetFolder ?? folderPath;
+      if (!folder) {
+        setStatus('Select a folder first');
+        setStatusTone('warning');
+        return;
+      }
+
+      setIsAnalyzing(true);
+      setDroppedOnlyMode(false);
+      setStatus('Analyzing folder...');
+      setStatusTone('info');
+
+      try {
+        const data = await organizerApi.analyzeFolder(folder, effectiveRecursive);
+        setFiles(data.files);
+        setStats(data.stats);
+        setCategories(data.categories);
+        setStatus(`Preview ready — ${data.files.length} files found`);
+        setStatusTone('success');
+        appendHistory({
+          action: 'analyze',
+          folder,
+          fileCount: data.files.length,
+          status: 'success',
+          message: `Scanned ${data.files.length} files (${data.stats.duplicates} duplicates, ${data.stats.errors} conflicts).`,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Error analyzing folder';
+        setStatus(message);
+        setStatusTone('error');
+      } finally {
+        setIsAnalyzing(false);
+      }
+    },
+    [folderPath, effectiveRecursive, appendHistory]
+  );
 
   const handleBrowse = async () => {
-    setStatus('Browsing...');
-    console.log('\nFRONTEND:');
-    console.log('Browse clicked');
-    console.log('→ sending browse request');
+    setIsBrowsing(true);
+    setStatus('Opening folder picker...');
+    setStatusTone('info');
+
     try {
-      const path = await organizerApi.browseFolder();
-      console.log('\nFRONTEND:');
-      console.log(`Browse response received: ${path}`);
-      if (path) {
-        setFolderPath(path);
+      const selectedPath = await organizerApi.browseFolder();
+      if (selectedPath) {
+        setFolderPath(selectedPath);
+        setActiveTab('home');
         setStatus('Folder selected');
+        setStatusTone('success');
+        await handleAnalyze(selectedPath);
       } else {
-        setStatus('Ready');
+        setStatus('Ready to organize');
+        setStatusTone('success');
       }
-    } catch (e) {
-      console.error('\nFRONTEND: Browse error', e);
-      setStatus('Error browsing folder');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not open folder picker';
+      setStatus(message);
+      setStatusTone('error');
+    } finally {
+      setIsBrowsing(false);
     }
   };
 
-  const handleAnalyze = async () => {
-    if (!folderPath) {
-      setStatus('Please select a folder first');
-      return;
+  const handleDroppedFiles = async (droppedFiles: FileInfo[], detectedFolderPath: string | null) => {
+    setActiveTab('home');
+    setFiles(droppedFiles);
+    setStats({
+      totalFiles: droppedFiles.length,
+      organized: 0,
+      duplicates: 0,
+      errors: 0,
+      others: droppedFiles.filter((f) => mapBackendCategoryToFilterKey(f.category) === 'Others').length,
+      totalSize: droppedFiles.reduce((sum, f) => sum + f.size, 0),
+    });
+    setCategories([]);
+
+    if (detectedFolderPath) {
+      setFolderPath(detectedFolderPath);
+      setDroppedOnlyMode(false);
+      await handleAnalyze(detectedFolderPath);
+    } else {
+      setFolderPath('');
+      setDroppedOnlyMode(true);
+      setStatus('Dropped files previewed — click Browse to grant folder path for organizing');
+      setStatusTone('warning');
     }
-    
-    setStatus('Analyzing folder...');
-    setProgress(30);
-    try {
-      const data = await organizerApi.analyzeFolder(folderPath, recursive);
-      setFiles(data.files);
-      setStats(data.stats);
-      setCategories(data.categories);
-      setStatus(`Preview ready — ${data.files.length} files`);
-      setProgress(100);
-    } catch (e) {
-      setStatus('Error analyzing folder');
-      setProgress(0);
-    }
+  };
+
+  const handleClearWorkspace = () => {
+    setFolderPath('');
+    setFiles([]);
+    setStats(null);
+    setCategories([]);
+    setDroppedOnlyMode(false);
+    setIsWatching(false);
+    setStatus('Ready to organize');
+    setStatusTone('success');
   };
 
   const handleOrganize = async () => {
-    if (!folderPath || files.length === 0) {
-      setStatus('Please analyze a folder first');
+    if (!folderPath) {
+      setStatus('Click Browse Files to select a folder path first');
+      setStatusTone('warning');
       return;
     }
-    
+
     setIsOrganizing(true);
     setStatus('Organizing files...');
-    setProgress(10);
-    
+    setStatusTone('info');
+
     try {
-      const progressInterval = window.setInterval(() => {
-        setProgress(p => Math.min(p + 15, 90));
-      }, 300);
-      
-      const success = await organizerApi.organizeFiles(folderPath, recursive);
-      
-      window.clearInterval(progressInterval);
-      
-      if (success) {
-        setFiles(prev => prev.map(f => ({ ...f, status: 'Organized' as const })));
-        setStats(prev => prev ? { ...prev, organized: prev.totalFiles, duplicates: 0, others: 0 } : null);
-        setStatus('Organization complete');
-        setProgress(100);
+      const result = await organizerApi.organizeFiles(folderPath, effectiveRecursive);
+      if (result.success) {
+        const errorCount = result.errors.length;
+        const count = filteredFiles.length || files.length;
+        setFiles((prev) =>
+          prev.map((file) => {
+            const key = mapBackendCategoryToFilterKey(file.category);
+            return selectedCategories[key] ? { ...file, status: 'Organized' } : file;
+          })
+        );
+        setStatus(
+          errorCount > 0
+            ? `Organized with ${errorCount} warning${errorCount === 1 ? '' : 's'}`
+            : `Organized ${count} ${count === 1 ? 'file' : 'files'}`
+        );
+        setStatusTone(errorCount > 0 ? 'warning' : 'success');
+        appendHistory({
+          action: 'organize',
+          folder: folderPath,
+          fileCount: count,
+          status: errorCount > 0 ? 'warning' : 'success',
+          message:
+            errorCount > 0
+              ? `Completed with ${errorCount} error(s): ${result.errors[0]}`
+              : `Successfully organized ${count} files.`,
+        });
       } else {
-        setStatus('Error organizing files');
-        setProgress(0);
+        setStatus('Organization failed');
+        setStatusTone('error');
       }
-    } catch (e) {
-      setStatus('Error organizing files');
-      setProgress(0);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error organizing files';
+      setStatus(message);
+      setStatusTone('error');
+      appendHistory({
+        action: 'organize',
+        folder: folderPath,
+        fileCount: 0,
+        status: 'error',
+        message,
+      });
     } finally {
       setIsOrganizing(false);
     }
   };
 
   const handleUndo = async () => {
-    setStatus('Undoing last operation...');
-    setProgress(50);
+    setStatus('Undoing last session...');
+    setStatusTone('info');
+
     try {
-      const success = await organizerApi.undoOrganize();
-      if (success) {
-        setStatus('Undo successful');
-        setProgress(100);
+      const result = await organizerApi.undoOrganize();
+      if (result.success) {
+        const restored = result.details?.restored ?? 0;
+        setStatus(restored > 0 ? `Restored ${restored} files` : 'Undo complete');
+        setStatusTone('success');
+        appendHistory({
+          action: 'undo',
+          folder: folderPath || 'Last organized folder',
+          fileCount: restored,
+          status: 'success',
+          message: `Restored ${restored} files to their original locations.`,
+        });
         if (folderPath) {
-          handleAnalyze();
+          await handleAnalyze(folderPath);
         }
       } else {
-        setStatus('Nothing to undo or error occurred');
-        setProgress(0);
+        setStatus(result.message ?? 'Nothing to undo');
+        setStatusTone('warning');
       }
-    } catch (e) {
-      setStatus('Error undoing');
-      setProgress(0);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error undoing last session';
+      setStatus(message);
+      setStatusTone('error');
     }
   };
 
-  const handleWatch = async () => {
+  const handleToggleWatch = async () => {
     if (!folderPath) {
-      setStatus('Please select a folder first');
+      setStatus('Select a folder first to watch');
+      setStatusTone('warning');
       return;
     }
-    
-    setStatus('Toggling folder watch...');
+
     try {
-      const res = await organizerApi.watchFolder(folderPath);
-      if (res.status === 'started') {
-        setStatus('Watching folder for changes...');
-      } else {
-        setStatus('Stopped watching folder');
-      }
-    } catch (e) {
-      setStatus('Error toggling watch');
+      const result = await organizerApi.watchFolder(folderPath);
+      const started = result.status === 'started';
+      setIsWatching(started);
+      setStatus(started ? 'Watching folder for new files...' : 'Stopped watching folder');
+      setStatusTone(started ? 'info' : 'success');
+      appendHistory({
+        action: started ? 'watch_start' : 'watch_stop',
+        folder: folderPath,
+        fileCount: 0,
+        status: 'success',
+        message: started ? 'Started real-time folder monitoring.' : 'Stopped folder monitoring.',
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error toggling watch mode';
+      setStatus(message);
+      setStatusTone('error');
     }
   };
 
+  const handleToggleCategory = (category: CategoryKey) => {
+    setSelectedCategories((prev) => ({ ...prev, [category]: !prev[category] }));
+  };
+
+  const handleUpdateSettings = (patch: Partial<AppSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  };
+
+  const showWorkspace = Boolean(folderPath) || files.length > 0;
+  const isBusy = isBrowsing || isAnalyzing || isOrganizing;
+
   return (
-    <div className="min-h-screen bg-[#030712] relative overflow-x-hidden text-slate-200 font-sans">
-      <div className="absolute inset-0 noise-bg z-0"></div>
-      
-      {/* Subtle Premium Glows */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0 opacity-[0.15]">
-        <div className="absolute top-[-10%] left-[20%] w-[40%] h-[40%] rounded-full bg-cyan-600/20 blur-[140px] mix-blend-screen"></div>
-        <div className="absolute top-[30%] right-[-10%] w-[35%] h-[35%] rounded-full bg-blue-600/20 blur-[130px] mix-blend-screen"></div>
-        <div className="absolute bottom-[-15%] left-[30%] w-[45%] h-[45%] rounded-full bg-indigo-500/10 blur-[150px] mix-blend-screen"></div>
+    <div className="h-screen w-screen flex flex-col bg-white text-[#111827] overflow-hidden">
+      {/* 1) Top Header Bar */}
+      <Header />
+
+      {/* Main 3-Column Body */}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        {/* 2) Left Vertical Sidebar */}
+        <Sidebar activeTab={activeTab} onSelectTab={setActiveTab} />
+
+        {/* 3) Center Workspace */}
+        <main className="flex-1 min-w-0 min-h-0 bg-white p-6 flex flex-col overflow-hidden">
+          {activeTab === 'home' && !showWorkspace && (
+            <DropZone
+              onBrowse={handleBrowse}
+              onDroppedFiles={handleDroppedFiles}
+              isBusy={isBrowsing}
+            />
+          )}
+
+          {activeTab === 'home' && showWorkspace && (
+            <div className="h-full flex flex-col gap-4 min-h-0 animate-fade-in">
+              {/* Selected folder path chip + actions */}
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 min-w-0 flex-1 bg-[#F8FAFC] border border-[#E5E7EB] rounded-xl px-3 py-2">
+                  <Folder className="w-4 h-4 text-[#2563EB] shrink-0" />
+                  <span
+                    className="text-[13px] font-medium text-[#111827] truncate"
+                    title={folderPath || 'Dropped files (no OS path detected)'}
+                  >
+                    {folderPath || 'Dropped files — click Change to pick folder path'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClearWorkspace}
+                    title="Clear selection"
+                    className="ml-auto p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-[#E5E7EB]/60 transition-colors shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleBrowse}
+                    disabled={isBusy}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F1F5F9] text-[#475569] text-[13px] font-medium transition-colors disabled:opacity-50"
+                  >
+                    <FolderOpen className="w-4 h-4" />
+                    Change
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleAnalyze()}
+                    disabled={!folderPath || isBusy}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isAnalyzing ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-4 h-4" />
+                    )}
+                    {stats ? 'Re-analyze' : 'Analyze'}
+                  </button>
+                </div>
+              </div>
+
+              {droppedOnlyMode && (
+                <div className="shrink-0 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[12px] text-amber-800">
+                  Browsers don&apos;t expose the full folder path for drag-and-drop. Click{' '}
+                  <strong>Change</strong> to select the folder with the native picker before organizing.
+                </div>
+              )}
+
+              {/* Statistics cards */}
+              {filteredStats && (
+                <div className="shrink-0">
+                  <Statistics stats={filteredStats} />
+                </div>
+              )}
+
+              {/* Category breakdown bars */}
+              {filteredCategories.length > 0 && (
+                <div className="shrink-0">
+                  <CategoryBreakdown categories={filteredCategories} />
+                </div>
+              )}
+
+              {/* File preview table with search & filter */}
+              <FilePreview files={filteredFiles} />
+            </div>
+          )}
+
+          {activeTab === 'history' && (
+            <HistoryView
+              entries={history}
+              onClearHistory={() => setHistory([])}
+              onUndo={handleUndo}
+              onToggleWatch={handleToggleWatch}
+              hasFolder={Boolean(folderPath)}
+              isWatching={isWatching}
+              isOrganizing={isOrganizing}
+            />
+          )}
+
+          {activeTab === 'settings' && (
+            <SettingsView
+              settings={settings}
+              onUpdateSettings={handleUpdateSettings}
+              keepOriginalStructure={keepOriginalStructure}
+              onToggleKeepOriginalStructure={() => setKeepOriginalStructure((v) => !v)}
+            />
+          )}
+        </main>
+
+        {/* 4) Right Settings Panel */}
+        <RightPanel
+          selectedCategories={selectedCategories}
+          onToggleCategory={handleToggleCategory}
+          removeDuplicates={removeDuplicates}
+          onToggleRemoveDuplicates={() => setRemoveDuplicates((v) => !v)}
+          keepOriginalStructure={keepOriginalStructure}
+          onToggleKeepOriginalStructure={() => setKeepOriginalStructure((v) => !v)}
+          hasFolder={Boolean(folderPath)}
+          isOrganizing={isOrganizing}
+          isWatching={isWatching}
+          onOrganize={handleOrganize}
+          onUndo={handleUndo}
+          onToggleWatch={handleToggleWatch}
+        />
       </div>
-      
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto h-screen flex flex-col p-5 sm:p-6 lg:p-8 gap-5 lg:gap-6">
-        
-        {/* Layer 1: Header */}
-        <div className="shrink-0 animate-fade-in-up" style={{ animationDelay: '0.0s' }}>
-          <Header />
-        </div>
-        
-        {/* Layer 2: Folder Selector */}
-        <div className="shrink-0 glass-panel rounded-2xl animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-          <FolderSelector 
-            folderPath={folderPath} 
-            onBrowse={handleBrowse}
-            recursive={recursive}
-            onRecursiveChange={setRecursive}
-          />
-        </div>
-        
-        {/* Layer 3: Command Bar */}
-        <div className="shrink-0 glass-panel rounded-xl animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-          <CommandBar 
-            onAnalyze={handleAnalyze}
-            onPreview={handleAnalyze}
-            onOrganize={handleOrganize}
-            onUndo={handleUndo}
-            onWatch={handleWatch}
-            isOrganizing={isOrganizing}
-            hasFolder={!!folderPath}
-          />
-        </div>
-        
-        {/* Layer 4: Status / Progress */}
-        <div className="shrink-0 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
-          <StatusBar status={status} progress={progress} />
-        </div>
-        
-        {/* Layer 5: Two-column workspace */}
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-5 lg:gap-6 animate-fade-in-up pb-2" style={{ animationDelay: '0.4s' }}>
-          
-          {/* File Preview (65-70%) */}
-          <div className="flex-[2] glass-panel rounded-2xl flex flex-col min-h-0 relative overflow-hidden">
-            <FilePreview files={files} hasAnalyzed={stats !== null} />
-          </div>
-          
-          {/* Statistics & Categories (30-35%) */}
-          <div className="flex-[1] glass-panel rounded-2xl flex flex-col min-h-0 overflow-y-auto custom-scrollbar p-6 gap-6 relative">
-            <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent pointer-events-none rounded-2xl"></div>
-            <Statistics stats={stats} categories={categories} />
-          </div>
-          
-        </div>
-        
-      </div>
+
+      {/* 5) Bottom Status Bar */}
+      <StatusBar
+        status={status}
+        tone={statusTone}
+        fileCount={filteredFiles.length}
+        isLoading={isBusy}
+      />
     </div>
   );
 }

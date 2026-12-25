@@ -1,38 +1,43 @@
-import React from 'react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Folder, Loader2 } from 'lucide-react';
+import { StatusTone } from '../types';
 
-interface Props {
+interface StatusBarProps {
   status: string;
-  progress: number; // 0 to 100
+  tone: StatusTone;
+  fileCount: number;
+  isLoading: boolean;
 }
 
-export const StatusBar: React.FC<Props> = ({ status, progress }) => {
-  const isActive = progress > 0 && progress < 100;
+export function StatusBar({ status, tone, fileCount, isLoading }: StatusBarProps) {
+  const renderIcon = () => {
+    if (isLoading) {
+      return <Loader2 className="w-4 h-4 text-[#2563EB] animate-spin shrink-0" />;
+    }
+    if (tone === 'error') {
+      return <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0" />;
+    }
+    if (tone === 'warning') {
+      return <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0" />;
+    }
+    if (tone === 'info') {
+      return <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0" />;
+    }
+    return <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0" />;
+  };
 
   return (
-    <div className="glass-panel rounded-xl overflow-hidden">
-      {/* Glowing Progress Line */}
-      <div className="h-[2px] w-full bg-slate-900 relative overflow-hidden">
-        <div
-          className="absolute top-0 left-0 h-full transition-all duration-300 ease-out bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)]"
-          style={{ width: `${progress}%` }}
-        >
-        </div>
+    <footer className="h-10 shrink-0 bg-white border-t border-[#E5E7EB] px-4 flex items-center justify-between text-[13px]">
+      <div className="flex items-center gap-2 min-w-0 text-[#475569]">
+        {renderIcon()}
+        <span className="truncate font-medium text-[#111827]">{status}</span>
       </div>
 
-      {/* Status Text */}
-      <div className="px-6 py-2.5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="relative flex h-2 w-2">
-            {isActive && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>}
-            <span className={`relative inline-flex rounded-full h-2 w-2 transition-colors ${isActive ? 'bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)]' : 'bg-slate-600'}`}></span>
-          </div>
-          <span className="text-[11px] text-slate-300 font-bold tracking-widest uppercase drop-shadow-sm">{status}</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Progress</span>
-          <span className="text-[11px] text-cyan-400 font-mono font-bold w-8 text-right drop-shadow-[0_0_2px_rgba(6,182,212,0.5)]">{Math.round(progress)}%</span>
-        </div>
+      <div className="flex items-center gap-1.5 text-[#6B7280] shrink-0 ml-4">
+        <Folder className="w-3.5 h-3.5 text-[#6B7280]" />
+        <span className="font-medium">
+          {fileCount} {fileCount === 1 ? 'file' : 'files'} selected
+        </span>
       </div>
-    </div>
+    </footer>
   );
-};
+}
