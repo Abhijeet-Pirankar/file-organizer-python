@@ -205,3 +205,29 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Project junk, build artifacts, runtime logs, local configs
+node_modules/
+frontend/node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+dist/
+build/
+*.exe
+*.log
+log.txt
+report.txt
+organizer_log.jsonl
+.env
+.env.*
+.idea/
+.vscode/
+
+# Legacy duplicate GUI files kept locally only
+gui_old.py
+gui_pyside6.py
+gui_test_backend.py
+scratch_methods.txt
